@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Usage:
-//   node .agents/scripts/analyze_yt.mjs <youtube_url> <output_md_path> [--mode instructional|match] [--ruleset <pdf_path>] [--no-ruleset] [--notes "optional focus"]
+//   node .agents/scripts/analyze_yt.mjs <youtube_url> <output_md_path> [--mode instructional|match] [--resolution low|medium|high] [--ruleset <pdf_path>] [--no-ruleset] [--notes "optional focus"]
 
 const args = process.argv.slice(2);
 let url = '';
@@ -11,6 +11,7 @@ let mode = 'instructional';
 let extraNotes = '';
 let rulesetPath = '.agents/references/IBJJF_Rules_EN.pdf';
 let useRuleset = true;
+let videoResolution = '';
 
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--mode' && args[i + 1]) {
@@ -19,6 +20,8 @@ for (let i = 0; i < args.length; i++) {
     extraNotes = args[++i];
   } else if (args[i] === '--ruleset' && args[i + 1]) {
     rulesetPath = args[++i];
+  } else if (args[i] === '--resolution' && args[i + 1]) {
+    videoResolution = args[++i];
   } else if (args[i] === '--no-ruleset') {
     useRuleset = false;
   } else if (!url) {
@@ -29,8 +32,13 @@ for (let i = 0; i < args.length; i++) {
 }
 
 if (!url || !outPath || !['instructional', 'match'].includes(mode)) {
-  console.error('Usage: node .agents/scripts/analyze_yt.mjs <youtube_url> <output_md_path> [--mode instructional|match] [--ruleset <pdf_path>] [--no-ruleset] [--notes "..."]');
+  console.error('Usage: node .agents/scripts/analyze_yt.mjs <youtube_url> <output_md_path> [--mode instructional|match] [--resolution low|medium|high] [--ruleset <pdf_path>] [--no-ruleset] [--notes "..."]');
   process.exit(1);
+}
+
+// Default to high resolution for match analysis (wide mat camera + small grips/referee signals)
+if (!videoResolution && mode === 'match') {
+  videoResolution = 'high';
 }
 
 // Load GEMINI_API_KEY from workspace .env without ever printing it
@@ -84,7 +92,14 @@ const vaultListText = vaultNotes.length
   : '';
 
 const instructionalPrompt = `You are an expert Brazilian Jiu-Jitsu black belt coach analyzing this instructional YouTube video for a personal BJJ Obsidian knowledge graph.
-Watch BOTH the visuals (exact grips, frames, hand/foot/knee/hip/head placements, angles, weight distribution) AND listen carefully to every spoken coaching cue.
+Watch METICULOUSLY — track BOTH the visuals (exact grips, frames, hand/foot/knee/hip/head placements, angles, weight distribution) AND every spoken coaching cue second-by-second.
+
+STRICT METICULOUSNESS & ZERO-GUESSING RULE:
+- Pay extreme attention to exact mechanics: distinguish specific guards (e.g., X-Guard vs Single-Leg X vs De La Riva vs Reverse DLR vs Collar-Sleeve vs Lasso vs 50-50), exact grip types (collar vs sleeve vs pant cuff vs ankle vs underhook), and exact left/right limb roles.
+- **NEVER guess, extrapolate, or fill in blanks** if a grip, foot hook, angle, or transition is visually obscured, too fast, or ambiguous.
+- Whenever you are NOT 100% certain of what you saw, **explicitly mark it inline** with:
+  \`[? NEEDS VERIFICATION @ MM:SS: briefly explain what is unclear or what two possibilities could be happening]\`
+- Also list every flagged moment in a dedicated **Moments Needing Closer Inspection** section at the end so the user can review those exact timestamps directly.
 
 Provide a thorough, structured, mat-focused breakdown in English with exact MM:SS timestamps:
 
@@ -111,10 +126,24 @@ Provide a thorough, structured, mat-focused breakdown in English with exact MM:S
    - Follow-up attacks, passes, sweeps, submissions, back takes, or defensive recoveries (leads to)
 
 6. **Best Keyframe Timestamps for Screenshots**
-   - 5-10 exact MM:SS timestamps (and total seconds) where the camera shows the clearest visual of a critical grip, frame, alignment, or transition, with a 1-line label of what's shown.${vaultListText}`;
+   - 5-10 exact MM:SS timestamps (and total seconds) where the camera shows the clearest visual of a critical grip, frame, alignment, or transition, with a 1-line label of what's shown.
+
+7. **Moments Needing Closer Inspection (Uncertainties)**
+   - List every \`[? NEEDS VERIFICATION @ MM:SS: ...]\` flag raised above (or state "None — all grips, hooks, and transitions were clearly visible").${vaultListText}`;
 
 const matchPrompt = `You are an expert Brazilian Jiu-Jitsu black belt coach, certified IBJJF referee, and competition analyst breaking down this BJJ match video for a personal BJJ Obsidian knowledge graph.
 The official IBJJF Rule Book PDF is attached alongside the match video — use its EXACT scoring definitions, 3-second stabilization criteria, advantage/penalty rules, and referee hand signals!
+
+STRICT METICULOUSNESS & ZERO-GUESSING RULE:
+- Watch EVERY SECOND of the mat action closely. Double-check:
+  - **Athlete identity & top/bottom role** at every transition (never confuse Gi/rashguard colors or swap who is on top vs bottom).
+  - **Exact guard & hook geometry** — carefully distinguish X-Guard (both hooks controlling hip/thigh underneath standing leg) vs Single-Leg X (outside foot on hip, inside hook) vs De La Riva vs Reverse DLR vs 50-50 vs Collar-Sleeve vs Lasso vs Butterfly vs Closed/Half Guard.
+  - **Exact transition mechanics** — carefully distinguish a **sweep** (bottom guard player elevates/wrestles up to top) vs a **guard pull / takedown** (both standing, one pulls into pant grip), and **Back Control** (chest-to-back, hooks inside thighs) vs **Mount** (straddling torso facing opponent).
+  - **Exact submission mechanics** — verify limb placement (e.g., Bow-and-Arrow / Sliding Collar Choke vs Rear Naked Choke vs Mounted Triangle vs Armbar vs Kneebar).
+- **NEVER guess, hallucinate, or smooth over unclear moments!** If the camera is far away, the referee blocks the view, limbs are tangled, or a fast scramble makes the exact guard, grip, submission, or referee hand signal less than 100% certain:
+  - **Explicitly mark it inline** with:
+    \`[? NEEDS VERIFICATION @ MM:SS: clearly state what is uncertain, e.g., "X-Guard vs SLX hook placement obscured" or "referee hand signal blocked by camera angle"]\`
+  - List EVERY uncertain moment in Section 7 (**Moments Needing Closer Inspection**) with exact MM:SS timestamps so the user can inspect those exact seconds in detail!
 
 CRITICAL TIMING & REFEREE-SIGNAL RULE:
 - **NEVER rely blindly on when the broadcast TV/stream scoreboard graphic updates!** Scoreboard operators frequently lag 15–35 seconds behind the mat.
@@ -156,7 +185,10 @@ Provide a thorough, structured, mat-focused match breakdown in English with exac
    - 3–6 concrete, mat-applicable lessons (habits/chains to adopt + mistakes to avoid).
 
 6. **Best Keyframe Timestamps for Screenshots**
-   - 6–10 exact MM:SS timestamps (and total seconds) capturing the clearest camera angles of the **actual move execution, referee signals, turning points, opponent mistakes, and submission finish**, each with a 1-line label.${vaultListText}`;
+   - 6–10 exact MM:SS timestamps (and total seconds) capturing the clearest camera angles of the **actual move execution, referee signals, turning points, opponent mistakes, and submission finish**, each with a 1-line label.
+
+7. **Moments Needing Closer Inspection (Uncertainties)**
+   - List every \`[? NEEDS VERIFICATION @ MM:SS: ...]\` moment where a guard variant, grip, transition, submission, or referee hand signal was not 100% visually certain, with exact timestamps and what specifically needs human/frame verification (or state "None — all actions and referee signals were 100% visually clear").${vaultListText}`;
 
 const basePrompt = mode === 'match' ? matchPrompt : instructionalPrompt;
 const finalPrompt = extraNotes ? `${basePrompt}\n\nAdditional user focus:\n${extraNotes}` : basePrompt;
@@ -178,7 +210,12 @@ if (mode === 'match' && useRuleset) {
   }
 }
 
-inputParts.push({ type: 'video', uri: url });
+const videoPart = { type: 'video', uri: url };
+if (videoResolution) {
+  videoPart.resolution = videoResolution;
+  console.log('Video resolution:', videoResolution);
+}
+inputParts.push(videoPart);
 
 const body = {
   model: 'gemini-4-hydrogen',

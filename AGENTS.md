@@ -15,7 +15,11 @@ Whenever the user shares a video (URL, transcript, timestamps, or raw notes), fi
 1. **Analyze the video thoroughly**
    - When given a public YouTube URL, run `.agents/scripts/analyze_yt.mjs` (which loads `GEMINI_API_KEY` from the gitignored `.env` file at the workspace root — never print, echo, or commit `.env` contents) to inspect both **visuals and audio** with timestamps:
      - Instructional: `node .agents/scripts/analyze_yt.mjs '<url>' <scratch_output.md> --mode instructional`
-     - Match analysis: `node .agents/scripts/analyze_yt.mjs '<url>' <scratch_output.md> --mode match` *(automatically attaches the official IBJJF Rule Book PDF at `.agents/references/IBJJF_Rules_EN.pdf` alongside the raw video and passes the current `./bjj/` note inventory!)*
+     - Match analysis: `node .agents/scripts/analyze_yt.mjs '<url>' <scratch_output.md> --mode match` *(automatically attaches the official IBJJF Rule Book PDF at `.agents/references/IBJJF_Rules_EN.pdf`, defaults to `--resolution high` for crisp grip/hook/referee visibility, and passes the current `./bjj/` note inventory!)*
+   - **Meticulousness & Zero-Guessing Rule (Applies to ALL videos):**
+     - Watch closely second-by-second: carefully verify exact guard/hook geometry (`X-Guard` vs `Single-Leg X` vs `De La Riva` vs `Reverse DLR` vs `50-50` vs `Collar-Sleeve`), exact transition mechanics (`sweep` vs `guard pull` vs `takedown`), top/bottom athlete identity, referee hand signals, and submission anatomy.
+     - **Never guess, assume, or smooth over unclear moments.** Whenever limbs are tangled, the camera angle is obscured, or a fast scramble makes an action less than 100% certain, **explicitly flag it** as `[? NEEDS VERIFICATION @ MM:SS: <what is unclear>]`.
+     - **Visual Frame Verification Before Proposing (Matches & Uncertain Moments):** For match analyses (and any instructional moment flagged as uncertain), inspect keyframes at every scoring moment, referee signal, submission, and `[? NEEDS VERIFICATION]` timestamp via the `browser` subagent (`read_file` on captured frames) *before* finalizing the proposal. If an action still remains genuinely ambiguous even after frame inspection, keep the `[? NEEDS VERIFICATION @ MM:SS]` marker in the proposal so the user can inspect that exact action closely!
    - **For instructional videos:**
      - Identify the **core concept(s)** (the *why* behind the move — leverage, posture, frames, alignment, dilemmas), not just isolated choreography.
      - Extract concrete details: starting grips, frames, hip/head/leg placement, weight distribution, and finishing mechanics.
@@ -47,6 +51,7 @@ Whenever the user shares a video (URL, transcript, timestamps, or raw notes), fi
      3. **Graph Connections** — Existing notes to link to, plus **reciprocal links** to add in connected notes (and `./bjj/index.md` when adding a major topic or match).
      4. **Proposed Content / Changes** — Full draft for a new note, or clear section-by-section additions/edits for existing notes (never deleting or diluting existing user notes).
      5. **Suggested Keyframe Timestamps** — Specific video timestamps worth linking inline and capturing as screenshots.
+     6. **Uncertain Moments / Needs Your Inspection** — Whenever any guard variant, grip, scramble, submission, or referee signal wasn't 100% visually certain, explicitly list each `[? NEEDS VERIFICATION @ MM:SS]` item with clickable timestamp links so the user can inspect those exact seconds and confirm before anything is written to `./bjj/`. *(Remove verification markers once confirmed before saving final notes.)*
 
 4. **Apply after approval (including Screenshots if requested)**
    - Incorporate any corrections or emphasis from the user's review.
@@ -316,6 +321,7 @@ tags:
 ## 5 Quality Checklist Before Proposing
 
 - [ ] **Core concepts / turning points preserved:** For instructionals, is the *why* clearly stated? For matches, is the chronological action sequence accurate, are scoring moments grounded in the **IBJJF ruleset (3-second stabilization + referee hand signal)** rather than lagged scoreboard overlays, and does every scoring moment / submission pause to dissect both what succeeded and the opponent's mistake?
+- [ ] **Meticulous & honest about uncertainty:** Every guard, sweep, pass, submission, and referee signal was scrutinized closely (and key match moments visually frame-checked); anything not 100% certain is explicitly marked `[? NEEDS VERIFICATION @ MM:SS]` instead of guessed.
 - [ ] **No duplication & missing notes flagged:** Checked all folders in `./bjj/` (including root) for existing notes or stubs, and proposed creating new vault notes for any distinct positions/techniques from the video that don't yet have a note.
 - [ ] **Accurate links:** Every `[[...]]` matches an existing note filename (or a newly proposed note being created together).
 - [ ] **Reciprocal links proposed:** Connected notes are updated so the Quartz graph stays richly linked in both directions.

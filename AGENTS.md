@@ -41,7 +41,7 @@ Whenever the user shares a video (URL, transcript, timestamps, or raw notes), fi
    - Search across **all** folders in `./bjj/` (including root-level files) for existing notes covering the same position, technique, match, or related entries/exits.
    - Read every relevant existing note before proposing changes so you preserve existing insights, terminology, and structure.
    - **Instructionals:** Prefer **enhancing an existing note** when the video adds a new entry, variation, defense, or finishing detail to a topic that already has a file (even a stub). Propose a **new note** only for a distinct position, guard, pass, submission, sweep, back take, takedown, or conceptual system not yet represented.
-   - **Matches:** Always create a dedicated match note in `bjj/Matches/` (unless a note for that exact match already exists), link every technique/position used to existing vault notes, **propose creating new notes in the appropriate `./bjj/<Folder>/` for any distinct position, guard, pass, sweep, back take, takedown, or submission that happened in the match but is missing from the vault** (so the graph stays complete with zero dead links), and check whether any decisive detail from the match is worth cross-linking or adding to an existing technique note.
+   - **Matches:** Always create a dedicated match note in `bjj/Matches/` (unless a note for that exact match already exists), link every technique/position used to existing vault notes, **propose creating new notes in the appropriate `./bjj/<Folder>/` for any distinct position, guard, pass, sweep, back take, takedown, or submission that happened in the match but is missing from the vault** (including a vetted YouTube instructional source and 1–2 basic visual screenshots showing the position/submission, so the graph stays complete with zero dead links and no text-only stubs), and check whether any decisive detail from the match is worth cross-linking or adding to an existing technique note.
 
 3. **Present a Proposal for User Review (DO NOT edit files yet)**
    - Unless the user explicitly says to write immediately, **never create or modify notes in `./bjj/` before approval**.
@@ -155,11 +155,12 @@ Use Obsidian/Quartz callouts sparingly for high-value cues:
 - `> [!info]` — Reference video blocks or positional/match context notes.
 
 ### 3.8 Images & Screenshots
+- **Visual baseline for every concept/position/technique note:** Every new position, guard, pass, sweep, back take, takedown, or submission note (including newly created missing notes spun off from a match analysis) should include **at least 1–2 basic screenshots** clearly showing the position or submission mechanics alongside a **vetted YouTube instructional reference** (with clickable timestamps). Look online for clear instructional demonstrations (e.g., Jon Thomas, Lachlan Giles, BJJ Fanatics, Jordan Teaches Jiu-Jitsu, Grapplers Guide) whenever a new concept note doesn't already come from an instructional video.
 - Obsidian saves images to `./attachments/` inside the note's folder, named `<Note Name>-<N>.png`.
 - Embed format:
   - Single image: `![[Knee cut pass-1.png|400]]` or `![[Back Control-1.png|500]]` or `![[Headquarters (top)-1.png|center|400]]`
-  - Side-by-side sequence: `![[Note-1.png|300]]![[Note-2.png|300]]`
-- If screenshots are not captured yet, include a timestamped link or HTML comment (`<!-- Screenshot idea: 02:35 - grip & knee angle -->`) rather than broken image embeds like `[image:1]`.
+  - Side-by-side sequence: `![[Note-1.png|450]]![[Note-2.png|450]]`
+- Always crop screenshots cleanly to the video frame (no YouTube chrome, sidebars, or black pillarboxes), visually verify every PNG via `read_file`, and set `chmod 644`. If screenshots are not captured yet during a pre-approval proposal, include clickable timestamps rather than broken embeds like `[image:1]`.
 
 ---
 
